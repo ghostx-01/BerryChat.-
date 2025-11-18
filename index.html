@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BerryChats — Full</title>
+<style>
+:root{
+  --bg-light:#ece5dd; --header-green:#075e54; --accent:#25d366; --bubble-user:#dcf8c6; --bubble-other:#fff;
+  --text:#222;
+  --blue-bg:#e8f0ff; --blue-header:#1e6fd8;
+  --dark-bg:#0f1113; --dark-panel:#111; --neon:#0ff;
+}
+/* base */
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial, Helvetica, sans-serif;background:var(--bg-light);color:var(--text);height:100vh;display:flex;align-items:center;justify-content:center}
+.app{width:100%;max-width:980px;height:92vh;display:grid;grid-template-columns:320px 1fr;border-radius:10px;overflow:hidden;box-shadow:0 6px 30px rgba(0,0,0,.15)}
+/* left panel (contacts/groups/profile) */
+.left{background:var(--bg-light);border-right:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column}
+.profile-small{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.06)}
+.profile-small img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--header-green)}
+.profile-small .info{margin-left:10px}
+.profile-small .info b{display:block}
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:8px;vertical-align:middle}
+.controls{padding:8px 12px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid rgba(0,0,0,.04)}
+.controls button{padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.08);background:white;cursor:pointer}
+.controls select{padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.08)}
+.groups{flex:1;overflow:auto;padding:10px}
+.group-btn{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;margin-bottom:8px;cursor:pointer;background:rgba(0,0,0,.02)}
+.group-btn.active{background:rgba(0,0,0,.06);font-weight:bold}
+.add-group{display:flex;padding:10px;border-top:1px solid rgba(0,0,0,.04)}
+.add-group input{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.08)}
+.add-group button{margin-left:8px;padding:8px 12px;border-radius:8px;background:var(--header-green);color:white;border:none;cursor:pointer}
+
+/* right panel (chat) */
+.right{display:flex;flex-direction:column;background:white}
+.header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--header-green);color:white}
+.header img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid white}
+.header .meta b{display:block}
+.header .meta small{opacity:.9}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.top-actions .lastseen{font-size:12px;opacity:.9;margin-right:8px}
+
+/* messages */
+.chat{flex:1;padding:18px;overflow:auto;background:transparent;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:72%;padding:10px 14px;border-radius:14px;word-wrap:break-word;box-shadow:0 2px 6px rgba(0,0,0,.04)}
+.msg.me{align-self:flex-end;background:var(--bubble-user)}
+.msg.other{align-self:flex-start;background:var(--bubble-other)}
+.msg .who{font-weight:600;margin-bottom:6px;font-size:13px}
+.msg audio{width:100%;margin-top:6px}
+
+/* composer */
+.composer{display:flex;padding:12px;border-top:1px solid rgba(0,0,0,.06);gap:8px;align-items:center;background:inherit}
+.composer input[type=text]{flex:1;padding:10px;border-radius:20px;border:1px solid rgba(0,0,0,.08)}
+.icon-btn{background:var(--header-green);color:white;border:none;padding:10px;border-radius:50%;cursor:pointer}
+.small-btn{padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.06);background:white;cursor:pointer}
+
+/* modals */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}
+.modal{background:white;padding:18px;border-radius:10px;width:320px;max-width:92%}
+.modal h3{margin-top:0}
+.form-row{margin-bottom:10px}
+.form-row input, .form-row textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,.08)}
+.form-row label{display:block;margin-bottom:6px}
+
+/* themes: light (default), darkA, blueA */
+.theme-dark{--bg-light:var(--dark-bg);--header-green:#0b6b3a;--accent:#0f8a5a;--bubble-user:#16302a;--bubble-other:#1b1b1b;--text:#e6f7ef;--blue-bg:#071226;--blue-header:#073b82;--dark-panel:#111}
+.theme-blue{--bg-light:var(--blue-bg);--header-green:var(--blue-header);--accent:#1a73e8;--bubble-user:#dbe9ff;--bubble-other:#fff;--text:#03204a}
+
+/* small screens */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;height:100vh;border-radius:0}
+  .left{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- App Shell -->
+<div id="appRoot" style="display:none">
+  <div class="app" id="appContainer">
+    <div class="left">
+      <div class="profile-small" id="miniProfile">
+        <img id="miniPic" src="" alt="pic">
+        <div class="info">
+          <b id="miniName">User</b>
+          <small id="miniPhone">+000000</small>
+          <span class="status-dot" id="miniDot" title="status" style="background:gray"></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="themeSelect" title="Theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="blue">Blue</option>
+        </select>
+        <button onclick="openEditProfile()">Edit Profile</button>
+        <button onclick="logout()" style="background:#ff6b6b;color:white;border:none">Logout</button>
+        <button onclick="toggleOnline()" id="onlineBtn" class="small-btn">Go Offline</button>
+      </div>
+
+      <div class="groups" id="groupsList"></div>
+
+      <div class="add-group">
+        <input id="newGroupInput" placeholder="New group name (press +)">
+        <button onclick="createGroup()">+</button>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="header">
+        <img id="headerPic" src="">
+        <div class="meta">
+          <b id="headerName">Berry</b>
+          <small id="headerStatus">status</small>
+        </div>
+        <div class="top-actions">
+          <div class="lastseen" id="lastSeenText">Last seen: --</div>
+          <div id="onlineIndicator" style="display:flex;align-items:center;gap:6px">
+            <span class="status-dot" id="onlineDot" style="background:green"></span>
+            <small id="onlineText">Online</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat" id="chatArea"></div>
+
+      <div class="composer">
+        <button class="icon-btn" id="recBtn" title="Record audio">🎤</button>
+        <input type="text" id="msgText" placeholder="Type message...">
+        <button class="small-btn" onclick="attachImage()">📎</button>
+        <button class="icon-btn" onclick="sendText()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Login/Register Screen -->
+<div id="authScreen">
+  <div style="width:360px;margin:40px auto;background:white;padding:20px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.12)">
+    <h2 style="margin:0 0 10px">Welcome to BerryChats</h2>
+
+    <div id="loginBox">
+      <div style="margin-bottom:8px"><input id="loginPhone" placeholder="Phone number" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd"></div>
+      <div style="margin-bottom:8px"><input id="loginPass" type="password" placeholder="Password" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd"></div>
+      <div style="display:flex;gap:8px">
+        <button onclick="doLogin()" style="flex:1;padding:10px;background:#075e54;color:white;border:none;border-radius:8px">Login</button>
+        <button onclick="showRegisterBox()" style="flex:1;padding:10px;border-radius:8px;border:1px solid #075e54">Register</button>
+      </div>
+      <small id="loginMsg" style="color:#d00;display:block;margin-top:8px"></small>
+    </div>
+
+    <div id="registerBox" style="display:none;margin-top:12px">
+      <input id="regName" placeholder="Full name" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+      <input id="regPhone" placeholder="Phone number" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+      <input id="regPass" type="password" placeholder="Password" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+      <input id="regStatus" placeholder="Status (e.g., Busy, At school)" style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:8px">
+      <input id="regPicFile" type="file" accept="image/*" style="margin-bottom:8px">
+      <div style="display:flex;gap:8px">
+        <button onclick="doRegister()" style="flex:1;padding:10px;background:#25d366;color:white;border:none;border-radius:8px">Create</button>
+        <button onclick="showLoginBox()" style="flex:1;padding:10px;border-radius:8px;border:1px solid #888">Back</button>
+      </div>
+      <small id="regMsg" style="color:#d00;display:block;margin-top:8px"></small>
+    </div>
+  </div>
+</div>
+
+<!-- Edit profile modal -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h3>Edit Profile</h3>
+    <div class="form-row"><label>Name</label><input id="editName"></div>
+    <div class="form-row"><label>Phone</label><input id="editPhone"></div>
+    <div class="form-row"><label>Password</label><input id="editPass" type="password"></div>
+    <div class="form-row"><label>Status</label><input id="editStatus"></div>
+    <div class="form-row"><label>Profile picture</label><input id="editPicFile" type="file" accept="image/*"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button onclick="saveProfile()" style="background:#075e54;color:white;padding:8px;border-radius:6px;border:none">Save</button>
+      <button onclick="closeEdit()" style="padding:8px;border-radius:6px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Utilities: localStorage keys ===== */
+const KEY_USER = 'berry_user';
+const KEY_GROUPS = 'berry_groups';
+const KEY_THEME = 'berry_theme';
+const KEY_LASTSEEN = 'berry_lastseen';
+
+/* ===== App state ===== */
+let me = null; // {name,phone,pass,status,pic,online}
+let groups = {}; // { groupName: [ {user,text,type,ts} ] }
+let currentGroup = null;
+let recorder = null;
+let audioChunks = [];
+
+/* ===== Startup: load persisted ===== */
+function loadPersist(){
+  const u = localStorage.getItem(KEY_USER);
+  if(u) me = JSON.parse(u);
+  const g = localStorage.getItem(KEY_GROUPS);
+  if(g) groups = JSON.parse(g);
+  else { groups = { "General": [] }; localStorage.setItem(KEY_GROUPS, JSON.stringify(groups)); }
+  const theme = localStorage.getItem(KEY_THEME) || 'light';
+  applyTheme(theme);
+  // last seen update when page unloads
+  window.addEventListener('beforeunload', ()=> setLastSeen());
+  document.addEventListener('visibilitychange', ()=> {
+    if(document.hidden) setLastSeen();
+    else setOnline(true);
+  });
+  window.addEventListener('online', ()=> setOnline(true));
+  window.addEventListener('offline', ()=> setOnline(false));
+}
+
+/* ===== Auth UI handling ===== */
+function showRegisterBox(){
+  document.getElementById('loginBox').style.display='none';
+  document.getElementById('registerBox').style.display='block';
+}
+function showLoginBox(){
+  document.getElementById('loginBox').style.display='block';
+  document.getElementById('registerBox').style.display='none';
+}
+function dataURLFromFile(file, cb){
+  const r = new FileReader();
+  r.onload = e => cb(e.target.result);
+  r.readAsDataURL(file);
+}
+
+/* Register */
+function doRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const status = document.getElementById('regStatus').value || '';
+  const file = document.getElementById('regPicFile').files[0];
+
+  if(!name || !phone || !pass){ document.getElementById('regMsg').innerText='Please fill required'; return; }
+
+  const account = { name, phone, pass, status, pic:'' , online:true };
+  if(file){
+    dataURLFromFile(file, (d) => {
+      account.pic = d;
+      saveAccount(account);
+      showLoginBox(); document.getElementById('regMsg').innerText='Created account — login';
+    });
+  } else { saveAccount(account); showLoginBox(); document.getElementById('regMsg').innerText='Created account — login'; }
+}
+function saveAccount(account){
+  localStorage.setItem(KEY_USER, JSON.stringify(account));
+}
+
+/* Login */
+function doLogin(){
+  const phone = document.getElementById('loginPhone').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const stored = localStorage.getItem(KEY_USER);
+  if(!stored){ document.getElementById('loginMsg').innerText='No account, please register'; return; }
+  const acc = JSON.parse(stored);
+  if(acc.phone !== phone || acc.pass !== pass){ document.getElementById('loginMsg').innerText='Wrong phone or password'; return; }
+  me = acc; me.online = true;
+  localStorage.setItem(KEY_USER, JSON.stringify(me));
+  startApp();
+}
+
+/* Logout */
+function logout(){
+  if(me){
+    setLastSeen();
+    me.online = false;
+    localStorage.setItem(KEY_USER, JSON.stringify(me));
+  }
+  location.reload();
+}
+
+/* ===== Theme handling ===== */
+function applyTheme(name){
+  const root = document.documentElement;
+  document.body.classList.remove('theme-dark','theme-blue');
+  if(name === 'dark') document.body.classList.add('theme-dark');
+  if(name === 'blue') document.body.classList.add('theme-blue');
+  localStorage.setItem(KEY_THEME, name);
+  document.getElementById('themeSelect').value = name;
+}
+document.getElementById('themeSelect')?.addEventListener('change', (e)=> applyTheme(e.target.value));
+
+/* ===== App start ===== */
+function startApp(){
+  // hide auth screen
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appRoot').style.display='block';
+  document.getElementById('miniName').innerText = me.name;
+  document.getElementById('miniPhone').innerText = me.phone;
+  document.getElementById('miniPic').src = me.pic || avatarFor(me.name);
+  document.getElementById('headerPic').src = me.pic || avatarFor(me.name);
+  document.getElementById('headerName').innerText = me.name;
+  document.getElementById('headerStatus').innerText = me.status || '';
+  // online indicator
+  setOnline(navigator.onLine);
+  // load groups
+  loadGroupsUI();
+  // set current group
+  if(!currentGroup) currentGroup = Object.keys(groups)[0];
+  renderChat();
+  // attach rec button
+  setupRecorder();
+}
+
+/* ===== Avatar fallback ===== */
+function avatarFor(name){
+  // tiny colored svg as dataURL
+  const initials = name.split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  const bg = '#'+Math.floor(Math.random()*16777215).toString(16);
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='100%' height='100%' fill='${bg}'/><text x='50%' y='55%' font-size='80' dominant-baseline='middle' text-anchor='middle' fill='#fff' font-family='Arial'>${initials}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+
+/* ===== Groups UI ===== */
+function loadGroupsUI(){
+  const list = document.getElementById('groupsList');
+  list.innerHTML = '';
+  for(const g of Object.keys(groups)){
+    const el = document.createElement('div');
+    el.className = 'group-btn' + (g===currentGroup?' active':'');
+    el.innerHTML = `<div>${g}</div><div style="opacity:.7">${groups[g].length || 0}</div>`;
+    el.onclick = ()=> { currentGroup=g; document.querySelectorAll('.group-btn').forEach(x=>x.classList.remove('active')); el.classList.add('active'); renderChat(); }
+    list.appendChild(el);
+  }
+  document.getElementById('newGroupInput').value='';
+}
+
+/* create group */
+function createGroup(){
+  const name = document.getElementById('newGroupInput').value.trim();
+  if(!name) return;
+  if(groups[name]) { alert('Group exists'); return; }
+  groups[name]=[];
+  persistGroups();
+  loadGroupsUI();
+}
+
+/* right click new group shortcut */
+document.getElementById('newGroupInput').addEventListener('keypress', (e)=>{ if(e.key==='Enter') createGroup(); });
+
+/* persist */
+function persistGroups(){ localStorage.setItem(KEY_GROUPS, JSON.stringify(groups)); }
+
+/* ===== Chat rendering ===== */
+function renderChat(){
+  // header info might update
+  document.getElementById('headerPic').src = me.pic || avatarFor(me.name);
+  document.getElementById('headerName').innerText = me.name;
+  document.getElementById('headerStatus').innerText = me.status || '';
+  document.getElementById('miniPic').src = me.pic || avatarFor(me.name);
+  document.getElementById('miniName').innerText = me.name;
+  document.getElementById('miniPhone').innerText = me.phone;
+  // render
+  const area = document.getElementById('chatArea');
+  area.innerHTML = '';
+  const msgs = groups[currentGroup] || [];
+  msgs.forEach(m => {
+    const d = document.createElement('div');
+    d.className = 'msg ' + (m.user === me.name ? 'me' : 'other');
+    if(m.type === 'audio'){
+      d.innerHTML = `<div class="who">${m.user}</div><audio controls src="${m.content}"></audio><div style="font-size:11px;color:#666;margin-top:6px">${new Date(m.ts).toLocaleString()}</div>`;
+    } else if(m.type === 'image'){
+      d.innerHTML = `<div class="who">${m.user}</div><img src="${m.content}" style="max-width:220px;border-radius:8px;display:block"/><div style="font-size:11px;color:#666;margin-top:6px">${new Date(m.ts).toLocaleString()}</div>`;
+    } else {
+      d.innerHTML = `<div class="who">${m.user}</div><div>${escapeHtml(m.text)}</div><div style="font-size:11px;color:#666;margin-top:6px">${new Date(m.ts).toLocaleString()}</div>`;
+    }
+    area.appendChild(d);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+
+/* send text */
+function sendText(){
+  const t = document.getElementById('msgText').value.trim();
+  if(!t) return;
+  sendMessage({ type:'text', text:t });
+  document.getElementById('msgText').value='';
+}
+
+/* generic send */
+function sendMessage({type='text', text='', content='' }){
+  if(!currentGroup){ alert('Select or create a group first'); return; }
+  const msg = { user: me.name, type, text, content: content||'', ts: Date.now() };
+  if(type === 'text') msg.text = text;
+  groups[currentGroup].push(msg);
+  persistGroups();
+  renderChat();
+}
+
+/* attach image */
+function attachImage(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept='image/*';
+  inp.onchange = ()=> {
+    const f = inp.files[0];
+    if(!f) return;
+    dataURLFromFile(f, (d)=> {
+      sendMessage({ type:'image', content:d });
+    });
+  };
+  inp.click();
+}
+
+/* ===== Recorder (audio messages) ===== */
+function setupRecorder(){
+  const recBtn = document.getElementById('recBtn');
+  recBtn.onclick = async ()=>{
+    if(recorder && recorder.state === 'recording'){ stopRecording(); recBtn.textContent='🎤'; return; }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ alert('Recording not supported'); return; }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    recorder = new MediaRecorder(stream);
+    audioChunks = [];
+    recorder.ondataavailable = e=> audioChunks.push(e.data);
+    recorder.onstop = async ()=>{
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      const dataUrl = await blobToDataURL(blob);
+      sendMessage({ type:'audio', content: dataUrl });
+    };
+    recorder.start();
+    recBtn.textContent='⏹️';
+  };
+}
+function stopRecording(){ if(recorder && recorder.state==='recording'){ recorder.stop(); } }
+function blobToDataURL(blob){ return new Promise(res=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(blob); }) }
+
+/* ===== Profile edit modal ===== */
+function openEditProfile(){
+  document.getElementById('editName').value = me.name || '';
+  document.getElementById('editPhone').value = me.phone || '';
+  document.getElementById('editPass').value = me.pass || '';
+  document.getElementById('editStatus').value = me.status || '';
+  document.getElementById
